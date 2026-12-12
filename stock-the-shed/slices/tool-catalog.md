@@ -43,8 +43,7 @@ holds from it.
 ## Read Model / View
 - **View:** `Tool Catalog` built from events: "Tool Added", "Tool Checked Out", "Loan Extended",
   "Hold Placed", "Hold Cancelled", "Tool Returned", "Hold Fulfilled", "Hold Expired", "Tool
-  Retired", "Tool Lost", "Neighbor Account Closed", "Tool Maintenance Scheduled", "Tool
-  Maintenance Completed"
+  Retired", "Tool Lost", "Tool Maintenance Scheduled", "Tool Maintenance Completed"
 - **Consumed by:** the Tool Catalog screen (Neighbor)
 - **Freshness / consistency expectation:** eventual. An entry reflects an event shortly after it
   is recorded (seconds, not minutes). No action on this screen depends on it being instant,
@@ -76,8 +75,9 @@ first that holds wins:
 4. **available** — otherwise.
 
 A hold is waiting from Hold Placed until it is fulfilled or ends. A hold ends when it is
-cancelled or expires, the holder checks the tool out, the tool is retired or recorded lost, or
-the holder closes their account. Because the test reads current facts, the order events arrive
+cancelled or expires, the holder checks the tool out, or the tool is retired or recorded lost.
+A holder who closes their account has each of their holds cancelled: Close Account records Hold
+Cancelled for every hold it ends, and the view reads it as any cancellation. Because the test reads current facts, the order events arrive
 in doesn't matter. For example, a lapsed set-aside whose tool has already gone out to someone
 else is checked-out, even before its Hold Expired lands.
 
@@ -127,7 +127,7 @@ and are never returned.
   out or the set-aside ends.
   - A set-aside runs through the end of its collect-by date, the set-aside date plus 3 days, and
     lapses at the start of the next day, shed local time. It also ends early if the holder
-    cancels the hold or closes their account.
+    cancels the hold or closes their account; either way Hold Cancelled is recorded for it.
   - The catalog shows the set-aside until Hold Expired is recorded. The holder's claim ends at
     the cut-off even if that is a little earlier; Check Out Tool enforces it (INV-CHK-3b).
   - However it ends, other than by the holder's checkout, the tool's status follows the status
@@ -153,9 +153,11 @@ and are never returned.
     back or is recorded lost (INV-TINV-2). Neighbors can do nothing with a retired tool; the shed
     manager may still need to record it lost.
 - **INV-TCAT-9:** Only Tool Added, Tool Checked Out, Loan Extended, Hold Placed, Hold Cancelled,
-  Tool Returned, Hold Fulfilled, Hold Expired, Tool Retired, Tool Lost, Neighbor Account Closed,
-  Tool Maintenance Scheduled and Tool Maintenance Completed change the catalog.
+  Tool Returned, Hold Fulfilled, Hold Expired, Tool Retired, Tool Lost, Tool Maintenance
+  Scheduled and Tool Maintenance Completed change the catalog.
   - Overdue notices, pickup emails and email changes are shown elsewhere, not here.
+  - Neighbor Account Closed is not heard. The holds a closing ends reach the catalog as the Hold
+    Cancelled that Close Account records for each of them.
 - **INV-TCAT-10:** A tool recorded lost drops off the catalog.
   - Recording a tool lost ends its loan, retires it and ends its holds, all at once.
 - **INV-TCAT-11:** The catalog offers Check Out on an available, reserved or set-aside tool. It
@@ -273,16 +275,20 @@ and are never returned.
   - **Given:** the catalog shows the drill as set aside, with 1 hold waiting
   - **When:** Hold Cancelled is recorded for the set-aside hold
   - **Then:** the catalog shows the drill as reserved, with 1 hold waiting.
-- **Set-aside holder closes their account, no hold waiting (INV-TCAT-4)**
+- **Set-aside holder closes their account, no hold waiting (INV-TCAT-4, INV-TCAT-9)**
   - **Given:** the catalog shows the drill as set aside for Cara, with no holds waiting
-  - **When:** Neighbor Account Closed is recorded for Cara
-  - **Then:** the catalog lists the drill as available.
-- **Waiting holder closes their account (INV-TCAT-6)**
+  - **When:** Cara's account is closed: Close Account records Neighbor Account Closed for Cara
+    and Hold Cancelled for the set-aside hold
+  - **Then:** the catalog lists the drill as available. The change comes from the Hold
+    Cancelled; the closing itself changes nothing here.
+- **Waiting holder closes their account (INV-TCAT-6, INV-TCAT-9)**
   - **Given:** the catalog shows the drill as checked out, with 2 holds waiting, one of them
     Cara's, and the hedge trimmer as checked out with 1 hold waiting, Cara's
-  - **When:** Neighbor Account Closed is recorded for Cara
+  - **When:** Cara's account is closed: Close Account records Neighbor Account Closed for Cara
+    and Hold Cancelled for each of Cara's two holds
   - **Then:** the catalog shows the drill with 1 hold waiting and the hedge trimmer with none.
-    Both are still checked out.
+    Both are still checked out. The change comes from the Hold Cancelled events; the closing
+    itself changes nothing here.
 - **Tool retired in the shed (INV-TCAT-8)**
   - **Given:** the catalog lists the drill as available, and the ladder as available
   - **When:** Tool Retired is recorded for the drill
@@ -385,12 +391,11 @@ and are never returned.
   - Loan Extended (Extend Loan): loanId, dueDate.
   - Tool Returned (Return Tool): loanId.
   - Hold Placed (Place Hold): holdId, toolId, neighborId.
-  - Hold Cancelled (Cancel Hold): holdId.
+  - Hold Cancelled (Cancel Hold, and Close Account for each hold it ends): holdId.
   - Hold Fulfilled (Fulfill Hold): holdId.
   - Hold Expired (Expire Hold): holdId.
   - Tool Retired (Retire Tool): toolId.
   - Tool Lost (Record Tool Lost): loanId.
-  - Neighbor Account Closed (Close Account): neighborId.
   - Tool Maintenance Scheduled (Schedule Tool Maintenance): toolId, scheduledAt. Its other fields
     (toolName, tasks, notes, scheduledBy) are for the Tool Maintenance screen; the catalog reads
     none of them. It returns neither those nor scheduledAt.
@@ -399,11 +404,11 @@ and are never returned.
   - Tool Maintenance Tasks Changed (Schedule Tool Maintenance) is not heard: a change to the
     tasks or notes of a tool already in maintenance leaves the catalog as it is (INV-TCAT-9).
   - Tool Added and the loan events' keys match slices/add-tool.md and slices/tool-inventory.md.
-    The hold events and Neighbor Account Closed are specified in slices not yet written in depth;
+    The hold events are specified in slices not yet written in depth;
     these keys are this view's assumptions, and each of those slices is checked against them when
     it is.
 - **Downstream read models / slices affected:** none. The screen it feeds issues Check Out Tool
   and Place Hold.
 
 ## Open Questions
-- [x] Hold endings are read as Hold Cancelled and Hold Collected, and Neighbor Account Closed is no longer read (model change of 2026-11-01, commits dda500c and 0fcc660) — v3: not built; the catalog ends holds as shipped and still reads Neighbor Account Closed. This version adds maintenance only; deferred to v4 (2026-11-21, Mike Key)
+- [x] Hold endings are read as Hold Cancelled and Hold Collected, and Neighbor Account Closed is no longer read (model change of 2026-11-01, commits dda500c and 0fcc660) — v3: not built; the catalog ends holds as shipped and still reads Neighbor Account Closed. This version adds maintenance only; deferred to v4 (2026-11-21, Mike Key). Reconciled with the model, awaiting ratification: Neighbor Account Closed is no longer read; a closing reaches the catalog as the Hold Cancelled that Close Account records for each hold it ends (Read Model / View, status rules, INV-TCAT-4, INV-TCAT-9, the two account-closure scenarios, Dependencies). Hold Collected is not read: the model gives Tool Catalog no continuation from it, so the holder's checkout still ends their hold through Tool Checked Out (2026-12-12)
