@@ -6,6 +6,7 @@ status: ready-to-implement
 ratifiedBy: Mike Key
 ratifiedOn: 2026-11-12
 ratifiedHash: sha256:107ca89eb9cfc60da0eaba2a134fa8d14245cf7538c3ebfd12467d52c2cd9a12
+ratifiedSections: (preamble)=8fca202cf9900a1f; Alternate & Error Flows=46d0bb3ae5f57d15; Command / Input=c9188dcf8d9b975f; Dependencies & Read Models Affected=b7e077730deb7841; Event(s) Emitted=062d44c128d16814; Intent=e4f4c39064144722; Invariants / Business Rules=80f4ef1a56ee9eb6; Non-Functional Requirements=b695adb2c6082bad; Open Questions=903ea500e7ccf842; Read Model / View=bf4d50579265a2eb; Scenarios (Given / When / Then)=829e0b84184ea3d8; Trigger=cef2987e085ce2d8; Trigger & Actor=5c6daaca4391d7cb
 reviewedBy: Mike Key
 reviewedOn: 2026-11-12
 version: 1
