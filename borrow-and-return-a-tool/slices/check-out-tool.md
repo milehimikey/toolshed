@@ -6,6 +6,7 @@ status: ready-to-implement
 ratifiedBy: Mike Key
 ratifiedOn: 2026-11-21
 ratifiedHash: sha256:0ae32d05a9ee7ad7e81e05475f02f364beb8204917dc429d090a09a8dab0d3b1
+ratifiedSections: (preamble)=a6786a017d8065c9; Alternate & Error Flows=2fb1a7d05b2064d0; Command / Input=e2f58db58e7f0e02; Dependencies & Read Models Affected=16cdba40528a5fed; Event(s) Emitted=8ca600538ce3313a; Intent=ad6bcc7a253302d5; Invariants / Business Rules=b80e244ecd1f3c3e; Non-Functional Requirements=d26ad04cbf4ccb18; Read Model / View=a0674f7e3777b5a8; Scenarios (Given / When / Then)=f169d8cc9c9c2eb5; Trigger=b3c786d6a17b9128; Trigger & Actor=fd70ad8e4aa66e77
 reviewedBy: Mike Key
 reviewedOn: 2026-11-21
 implementedIn: https://github.com/milehimikey/toolshed-v2/pull/8

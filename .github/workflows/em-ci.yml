@@ -19,8 +19,10 @@ on:
       - "**/.event-modeling.md"
       - ".claude/settings.json"
       - "**/ratifiers.yaml"
+      - "**/em-policy.yaml"
       - "**/system.yaml"
       - "**/contracts/**"
+      - "**/code-map.yaml"
   push:
     branches: [main]
 
@@ -70,8 +72,8 @@ jobs:
           status=0
           for f in $changed; do
             echo "::group::em validate $f"
-            npx @milehimikey/em@1.21.0 validate "$f" || status=1
-            npx @milehimikey/em@1.21.0 validate "$f" --list-issues
+            npx @milehimikey/em@1.25.1 validate "$f" || status=1
+            npx @milehimikey/em@1.25.1 validate "$f" --list-issues
             echo "::endgroup::"
           done
           exit $status
@@ -92,7 +94,7 @@ jobs:
         # The additive/breaking lines are annotation for the reviewer, never a gate (MIL-237).
         run: |
           base="${{ github.event.pull_request.base.sha }}"
-          npx @milehimikey/em@1.21.0 api check "toolshed.em" --base "$base"
+          npx @milehimikey/em@1.25.1 api check "toolshed.em" --base "$base"
 
   slice-index:
     name: "em slice index --check (README table drift)"
@@ -104,7 +106,7 @@ jobs:
         with:
           node-version: 20
       - name: Check README Slices table is current
-        run: npx @milehimikey/em@1.21.0 slice index "toolshed.em" --check
+        run: npx @milehimikey/em@1.25.1 slice index "toolshed.em" --check
 
   coverage:
     name: "em coverage --strict (invariant citations)"
@@ -112,6 +114,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # A slice with a later version open over its shipped one is checked against the
+          # shipped version's body, which em reads from history.
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -119,7 +125,7 @@ jobs:
         # Counts INV-* IDs in `implemented` slice docs only (MIL-207) - a ready-to-implement
         # doc has nothing yet to cite it, so this job is green on a fresh scaffold and on a
         # doc-only ratification PR. Pass --include-ready for the older, forward-looking report.
-        run: npx @milehimikey/em@1.21.0 coverage "toolshed.em" --tests "src/test/kotlin" --strict
+        run: npx @milehimikey/em@1.25.1 coverage "toolshed.em" --tests "src/test/kotlin" --strict
 
   ledger:
     name: em ledger (slice doc version/content agreement)
@@ -133,10 +139,10 @@ jobs:
         with:
           node-version: 20
       - name: Check slice doc version/content agreement
-        run: npx @milehimikey/em@1.21.0 ledger "toolshed.em" --from "${{ github.event.pull_request.base.sha }}"
+        run: npx @milehimikey/em@1.25.1 ledger "toolshed.em" --from "${{ github.event.pull_request.base.sha }}"
 
   roster:
-    name: "em roster check (recorded signers are on ratifiers.yaml)"
+    name: "em roster check (recorded signers are on the roster)"
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
@@ -147,7 +153,7 @@ jobs:
       - name: Check every recorded ratifiedBy/reviewedBy against the roster
         # Whole-model gate (GH #259): ratifiedBy on ready-to-implement and implemented docs,
         # reviewedBy on any doc. The grandfathered placeholder is exempt. See docs/ci.md.
-        run: npx @milehimikey/em@1.21.0 roster check "toolshed.em"
+        run: npx @milehimikey/em@1.25.1 roster check "toolshed.em"
 
   skill-check:
     name: em skill check (vendored skill / plugin drift)
@@ -162,15 +168,15 @@ jobs:
         run: |
           if grep -Eq '"em-[0-9]+-[0-9]+-[0-9]+"' .claude/settings.json 2>/dev/null; then
             npm i -g @anthropic-ai/claude-code
-            claude plugin marketplace add milehimikey/em@v1.21.0 --scope project
-            claude plugin install em@em-1-21-0 --scope project
+            claude plugin marketplace add milehimikey/em@v1.25.1 --scope project
+            claude plugin install em@em-1-25-1 --scope project
           else
             echo "no em plugin pinned in .claude/settings.json - nothing to register"
           fi
       - name: Check the em skills match installed em
         run: |
           if [ -d .claude/skills/event-modeling ] || grep -Eq '"em-[0-9]+-[0-9]+-[0-9]+"' .claude/settings.json 2>/dev/null; then
-            npx @milehimikey/em@1.21.0 skill check --ci
+            npx @milehimikey/em@1.25.1 skill check --ci
           else
             echo "no vendored skill and no em plugin pin - skipping (install the em plugin to opt in, docs/ai-workflow.md)"
           fi
@@ -190,7 +196,7 @@ jobs:
         # Advisory: exits non-zero ONLY on a hard incompatibility (an unparseable state file, an
         # old .em shape em migrate itself refuses) - never on the ordinary "some mechanical
         # steps are applicable" case. See docs/upgrading.md.
-        run: npx @milehimikey/em@1.21.0 upgrade "toolshed.em" --check
+        run: npx @milehimikey/em@1.25.1 upgrade "toolshed.em" --check
 
   glossary:
     name: "em glossary --fail-on-conflicts (cross-model vocabulary)"
@@ -205,7 +211,7 @@ jobs:
         run: |
           # Root models only: a storyline's own file is read through its root (see the validate job).
           mapfile -t models < <(git ls-files '*.em' | xargs grep -l '^model ')
-          npx @milehimikey/em@1.21.0 glossary "${models[@]}" --fail-on-conflicts --waive-file glossary-waivers.txt
+          npx @milehimikey/em@1.25.1 glossary "${models[@]}" --fail-on-conflicts --waive-file glossary-waivers.txt
 
   status-badge:
     name: rebuild status badge (advisory - publish only, never a gate)
@@ -219,7 +225,7 @@ jobs:
         with:
           node-version: 20
       - name: Rebuild status badge
-        run: npx @milehimikey/em@1.21.0 status "toolshed.em" --tests "src/test/kotlin" --badge -o status-badge.svg
+        run: npx @milehimikey/em@1.25.1 status "toolshed.em" --tests "src/test/kotlin" --badge -o status-badge.svg
       - name: Commit badge if changed
         run: |
           if git diff --quiet -- status-badge.svg; then
