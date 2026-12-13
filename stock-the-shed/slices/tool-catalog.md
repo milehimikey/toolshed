@@ -2,13 +2,7 @@
 schemaVersion: 1
 pattern: state-view
 swimlane: Neighbor → Tools
-status: ready-to-implement
-ratifiedBy: Mike Key
-ratifiedOn: 2026-11-21
-ratifiedHash: sha256:adfb3eb06aed9d3a43ea4726b99580897243a2e503e0726cb46a769803700b29
-ratifiedSections: (preamble)=18d8c8137b8c671f; Alternate & Error Flows=cd2dc3ad851d4a25; Consumed by=dd89eb4d61a47650; Dependencies & Read Models Affected=4fc8e7c9a641f693; Intent=144a4b5052efa69e; Invariants / Business Rules=57ebdd2f4b0a8d10; Non-Functional Requirements=5232a8797491b64e; Read Model / View=2e8b8902359d91ef; Scenarios (Given / When / Then)=2965c042f4fdc1c0; Trigger & Actor=da7c80be6c0a6421
-reviewedBy: Mike Key
-reviewedOn: 2026-11-21
+status: draft
 implementedIn: https://github.com/milehimikey/toolshed-v2/commit/01689d1fc90e13b2356e10def6605b8c08aff62a
 conformedVersion: 1
 conformedAt: 49d67795aabbe79704390bd08ef9925876074139
